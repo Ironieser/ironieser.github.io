@@ -577,6 +577,9 @@
             <a href="https://www.zhihu.com/people/ironieser" class="hero-link" title="知乎">
                 <i class="fas fa-book"></i> 知乎
             </a>
+            <a href="https://papers.sixundong.com" class="hero-link" title="Paper Digest">
+                <i class="fas fa-newspaper"></i> Paper Digest
+            </a>
                         </div>
                     </div>
                 </div>
@@ -598,6 +601,11 @@
                     
                     <div class="news-list">
                         
+            <div class="news-item" data-category="projects">
+                <span class="news-date">Nov 2026</span>
+                <span class="news-icon">📰</span>
+                <span class="news-content">Launched <strong>Paper Digest</strong> <a href="https://papers.sixundong.com" target="_blank" rel="noopener" class="news-paper-link" title="Link"><i class="fas fa-external-link-alt"></i></a>, the pipeline I use to follow new papers. Every weekday it screens new arXiv papers, Hugging Face Daily Papers and GitHub Trending against my research interests in three model passes, then publishes a bilingual page with a one-line summary, the main figure and a relevance score for each pick, plus weekly and monthly roundups.</span>
+            </div>
             <div class="news-item" data-category="papers">
                 <span class="news-date">Oct 2026</span>
                 <span class="news-icon">📄</span>
@@ -1101,7 +1109,7 @@
     <script>
         // Set last updated time (when GitHub Actions built the site)
         function setLastUpdated() {
-            const buildDate = '2026-10-29';
+            const buildDate = '2026-11-22';
             const date = new Date(buildDate + 'T12:00:00'); // Add noon time to avoid timezone issues
             const formatted = date.toLocaleDateString('en-US', { 
                 year: 'numeric', 

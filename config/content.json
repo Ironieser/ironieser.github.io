@@ -46,6 +46,12 @@
         "url": "https://www.zhihu.com/people/ironieser",
         "icon": "fas fa-book",
         "color": "#0084ff"
+      },
+      {
+        "name": "Paper Digest",
+        "url": "https://papers.sixundong.com",
+        "icon": "fas fa-newspaper",
+        "color": "#b7791f"
       }
     ]
   },
@@ -59,6 +65,13 @@
     "max_featured_publications": 12
   },
   "news": [
+    {
+      "date": "Nov 2026",
+      "icon": "📰",
+      "link": "https://papers.sixundong.com",
+      "content": "Launched <strong>Paper Digest</strong> {{link}}, the pipeline I use to follow new papers. Every weekday it screens new arXiv papers, Hugging Face Daily Papers and GitHub Trending against my research interests in three model passes, then publishes a bilingual page with a one-line summary, the main figure and a relevance score for each pick, plus weekly and monthly roundups.",
+      "category": "projects"
+    },
     {
       "date": "Oct 2026",
       "icon": "📄",
