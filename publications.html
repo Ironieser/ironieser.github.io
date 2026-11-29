@@ -581,12 +581,12 @@
                     <div class="publication-content">
                         <p class="publication-title"><span class="publication-venue">NeurIPS'26</span> Rethinking Long-Video Efficiency: A Joint Allocation Perspective on Frames, Pixels, and Front-End Latency</p>
                         <p class="publication-authors"><span class="author-highlight">Sixun Dong</span>, Wei Li, Andong Deng, Qi Qian, Victor Zhu, Zhengping Ji, Chen Chen</p>
-                        <p class="publication-links"><i class="ai ai-arxiv"></i> <a href="https://arxiv.org/abs/2610.04318" target="_blank">arXiv</a> / <i class="fas fa-file-alt"></i> <a href="https://openreview.net/forum?id=a9xLyT4hG4" target="_blank">OpenReview</a> / <i class="fas fa-globe"></i> <a href="https://sixundong.com/projects/lohi" target="_blank">Project Page</a> / <i class="fab fa-github"></i> <a href="https://github.com/LongVideo-Intelligence/LongVideo-Eval" target="_blank">Code</a></p>
+                        <p class="publication-links"><i class="ai ai-arxiv"></i> <a href="https://arxiv.org/abs/2610.04318" target="_blank">arXiv</a> / <i class="fas fa-file-alt"></i> <a href="https://openreview.net/forum?id=a9xLyT4hG4" target="_blank">OpenReview</a> / <i class="fas fa-globe"></i> <a href="https://sixundong.com/projects/lohi" target="_blank">Project Page</a> / <i class="fab fa-github"></i> <a href="https://github.com/LongVideo-Intelligence/LongVideo-Eval" target="_blank">Code</a> / <i class="fas fa-blog"></i> <a href="https://sixundong.com/blog.html?post=lohi-rethinking-long-video-efficiency" target="_blank">Blog</a></p>
                     </div>
                     
           <div class="tldr-wrapper">
               <span class="tldr-badge">TL;DR</span>
-              <p class="tldr-text">Reframes long-video VLM efficiency as a joint allocation over frame count, per-frame resolution, and front-end decoding latency, not just which tokens to keep. LoHi is a training-free, single-pass framework that pairs a dense low-resolution video stream with a few high-resolution frames (picked from codec I-frames or by a query-aware CLIP DPP). It gains +10.6% over the native-resolution baseline at matched token budget and +5.2% over the strongest prior efficiency methods, while cutting front-end decoding latency by up to 7x on hour-scale videos. Joint work with UCF, Axon & Meta.</p>
+              <p class="tldr-text">LoHi splits a fixed visual-token budget between dense low-resolution video and a few full-resolution frames from the same samples. On VideoMME, Qwen3-VL-4B improves from 64.44% for 256 small frames to 66.81% for LoHi-SemDiv with 128 timestamps and eight high-resolution views. Including CPU decoding, profiled time to first token falls from 5.96 to 3.91 seconds. Joint work with UCF, Axon and Meta.</p>
           </div>
                 </div>
                 <div class="publication-item reveal has-tldr">
@@ -920,7 +920,7 @@
     <script>
         // Set last updated time (when GitHub Actions built the site)
         function setLastUpdated() {
-            const buildDate = '2026-11-22';
+            const buildDate = '2026-11-28';
             const date = new Date(buildDate + 'T12:00:00'); // Add noon time to avoid timezone issues
             const formatted = date.toLocaleDateString('en-US', { 
                 year: 'numeric', 

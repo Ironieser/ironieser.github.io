@@ -944,7 +944,7 @@
         "venue_type": "conference",
         "image": "teaser/lohi.jpg",
         "featured": true,
-        "tldr": "Reframes long-video VLM efficiency as a joint allocation over frame count, per-frame resolution, and front-end decoding latency, not just which tokens to keep. LoHi is a training-free, single-pass framework that pairs a dense low-resolution video stream with a few high-resolution frames (picked from codec I-frames or by a query-aware CLIP DPP). It gains +10.6% over the native-resolution baseline at matched token budget and +5.2% over the strongest prior efficiency methods, while cutting front-end decoding latency by up to 7x on hour-scale videos. Joint work with UCF, Axon & Meta.",
+        "tldr": "LoHi splits a fixed visual-token budget between dense low-resolution video and a few full-resolution frames from the same samples. On VideoMME, Qwen3-VL-4B improves from 64.44% for 256 small frames to 66.81% for LoHi-SemDiv with 128 timestamps and eight high-resolution views. Including CPU decoding, profiled time to first token falls from 5.96 to 3.91 seconds. Joint work with UCF, Axon and Meta.",
         "links": [
           {
             "name": "arXiv",
@@ -965,6 +965,11 @@
             "name": "Code",
             "url": "https://github.com/LongVideo-Intelligence/LongVideo-Eval",
             "icon": "fab fa-github"
+          },
+          {
+            "name": "Blog",
+            "url": "https://sixundong.com/blog.html?post=lohi-rethinking-long-video-efficiency",
+            "icon": "fas fa-blog"
           }
         ]
       },

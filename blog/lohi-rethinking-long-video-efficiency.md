@@ -1,57 +1,26 @@
 ---
 title: "NeurIPS'26 | LoHi: Rethinking Long-Video Efficiency with Low-Res Video + High-Res Images"
 date: "2026-10-03"
-description: "My NeurIPS 2026 work on efficient long-video understanding. Instead of asking which tokens to keep at native resolution, we ask how to spend a fixed budget across frame count, per-frame resolution, and front-end decoding latency. Three lessons lead to LoHi: a training-free, single-pass framework that decodes half the frames, has the lowest latency, and gets the highest accuracy."
+description: "How much of an hour-long video can a model see with the token budget for 16 full-size frames? LoHi revisits frame selection and token pruning, and measures the cost of decoding the video before the model can answer."
 tags: ["Video Understanding", "Vision-Language Models", "Efficient Inference", "Long Video", "NeurIPS 2026"]
 image: "images/blog/lohi/framework.jpg"
 ---
 
 # NeurIPS'26 | LoHi: Rethinking Long-Video Efficiency with Low-Res Video + High-Res Images
 
-> _Sharing my new work here — hope you'll bear with any shortcomings, and welcome any suggestions, comments, or critiques! This is joint work with UCF, Meta Reality Labs and Axon. The question we started from sounds simple: **for a long video and a fixed visual-token budget, how should we actually spend those tokens?** The answer turned out to be less about which tokens to keep, and more about frames, pixels, and the video decoder that nobody measures._
+An hour of dashcam footage, one red car, one question: **Which exit did it take?** If your video model has room for 16 full-size frames, you might pick the 16 most promising moments. But the car could have left the highway between samples. Shrink the frames and you can afford to look much more often. Now you have a different problem: can you still read the exit sign?
 
-**Paper:** [Rethinking Long-Video Efficiency: A Joint Allocation Perspective on Frames, Pixels, and Front-End Latency](https://arxiv.org/abs/2610.04318) (arXiv:2610.04318, NeurIPS 2026)  
-**Code:** [github.com/LongVideo-Intelligence/LongVideo-Eval](https://github.com/LongVideo-Intelligence/LongVideo-Eval) (harness core released, LoHi code next) — LoHi is released through **[LongVideo-Eval](https://sixundong.com/projects/longvideo-eval)**, a system-aware, complete-cost evaluation harness for long-video intelligence  
-**Project Page:** [sixundong.com/projects/lohi](https://sixundong.com/projects/lohi) _(with three small interactive toys, one per lesson (・ω・))_
+That question led us to **LoHi**, our NeurIPS 2026 work with colleagues at UCF, Meta Reality Labs and Axon. We studied two decisions together: how to divide visual tokens between moments and pixels, and how many moments to request from the compressed file in the first place. A frame you discard can still cost time to find and decode.
 
----
+- **Paper** — [Rethinking Long-Video Efficiency: A Joint Allocation Perspective on Frames, Pixels, and Front-End Latency](https://arxiv.org/abs/2610.04318)
+- **Code and evaluation** — [LongVideo-Eval on GitHub](https://github.com/LongVideo-Intelligence/LongVideo-Eval)
+- **Interactive examples** — [LoHi project page](https://sixundong.com/projects/lohi)
 
 ## TL;DR
 
-We revisit long-video VLM efficiency as a **joint allocation problem** over frame count, per-frame resolution, and front-end decoding latency.
+On VideoMME without subtitles, we gave Qwen3-VL-4B about 5,760 visual tokens. **Low-Res-Base**, 256 uniformly spaced frames at one-quarter width and height, scored **64.44%**. Choosing 16 full-size frames with BOLT scored **60.81%**; pruning tokens with FlashVid scored **59.30%**. Simply resizing was a strong baseline.
 
-**Three lessons:** (i) dense low-resolution sampling beats sparse native-resolution sampling at the same token budget; (ii) some tasks (OCR, attributes) really need resolution; (iii) on hour-long videos, the video decoder, not the VLM, dominates wall time.
-
-**Method:** **LoHi** = a dense **Lo**w-resolution video stream (Lo-V) + a sparse set of **Hi**gh-resolution images (Hi-I), fed through the VLM's own video and image pathways. Training-free, single forward pass, no architecture change.
-
-**Results:** On VideoMME / MLVU / LVBench with Qwen3-VL-4B, LoHi improves over the default 16-frame native-resolution recipe by **+10.6%** on average at the same token budget, and over the strongest prior efficiency method by **+5.2%**, while decoding only **128 frames instead of 256** and reducing front-end decoding latency by up to **7×** on hour-scale clips.
-
-> **In one sentence:** Trade pixels for frames — half the decoding, lower latency, higher accuracy. Just stop insisting on native resolution (・ω・)
-
----
-
-## Core Takeaways
-
-<div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; margin: 2rem 0;">
-  <div style="background: #edf1f5; padding: 1.5rem; border-radius: 8px; border-left: 4px solid #2e6e9e;">
-    <h4 style="margin-top: 0; color: #2e6e9e;">🎞️ Lesson 1: Dense low-res is the new recipe</h4>
-    <p style="margin-bottom: 0;">At the same token budget, 256 frames at ¼ resolution beat 16 native frames — and beat dedicated keyframe-selection and token-pruning methods too.</p>
-  </div>
-  <div style="background: #edf1f5; padding: 1.5rem; border-radius: 8px; border-left: 4px solid #2e6e9e;">
-    <h4 style="margin-top: 0; color: #2e6e9e;">🔍 Lesson 2: Resolution is task-dependent</h4>
-    <p style="margin-bottom: 0;">Actions and scenes survive downscaling; OCR and attributes don't. No single (frames, resolution) setting serves every question.</p>
-  </div>
-  <div style="background: #edf1f5; padding: 1.5rem; border-radius: 8px; border-left: 4px solid #2e6e9e;">
-    <h4 style="margin-top: 0; color: #2e6e9e;">⏱️ Lesson 3: The decoder is the bottleneck</h4>
-    <p style="margin-bottom: 0;">Decode-then-select pipelines decode the whole video first. On a 60-min clip that is 53 s of decoding versus 7 s for uniform sampling.</p>
-  </div>
-  <div style="background: #fbeae8; padding: 1.5rem; border-radius: 8px; border-left: 4px solid #d2382c;">
-    <h4 style="margin-top: 0; color: #d2382c;">✏️ LoHi: Lo-V + Hi-I</h4>
-    <p style="margin-bottom: 0;">Decode 128 frames once, send all of them at low resolution, and a few of them again at native resolution. Half the decoding, the lowest TTFT, the best accuracy.</p>
-  </div>
-</div>
-
----
+**LoHi-SemDiv** uses the same token budget differently. It requests 128 timestamps, sends all 128 pictures through the video pathway at low resolution, and reuses eight of them at full resolution through the image pathway. Accuracy rose to **66.81%**. Including CPU decoding, profiled time to first token fell from **5.96 s to 3.91 s** relative to Low-Res-Base. The extra detailed views came from frames already in memory.
 
 ## 1. Core Motivation
 
@@ -59,22 +28,15 @@ Long-video understanding is where VLMs are heading: the evidence for a question 
 
 Every VLM has a visual-token budget. Under that budget, there are two ways to spend tokens:
 
-- **More frames** → better temporal coverage;
-- **Higher per-frame resolution** → better spatial detail.
+- **More frames** give the model more chances to catch a short event.
+- **Higher resolution** gives the model a better chance to read the small print in a frame it catches.
 
 The current efficient long-video methods mostly treat this as an **informative token selection** problem at **fixed native resolution**:
 
-1. **Keyframe selection** (AKS, BOLT, CLIP top-K): score candidate frames and keep the best 16;
-2. **Token pruning** (VisionZip, FlashVid, and yes, my own MMTok): encode everything, then drop most tokens.
+1. **Keyframe selection** (AKS, BOLT, CLIP top-K) scores candidate frames and keeps 16 in our matched-budget setup.
+2. **Token pruning** (including VisionZip, FlashVid and MMTok) runs the vision encoder before reducing the sequence sent to the language model.
 
-**But this framing leaves two axes unused:**
-
-- **Per-frame resolution** can be traded for temporal coverage — lowering resolution frees budget for more frames — yet resolution stays at native scale by default;
-- **Front-end latency**, i.e., the time spent decoding and preprocessing frames before they reach the VLM, grows with video length and can exceed VLM inference itself, yet is rarely reported.
-
-**So the question is:** not *which informative tokens to keep*, but *how to jointly allocate an end-to-end budget across frame count, per-frame resolution, and front-end latency*?
-
----
+Most comparisons match the number of visual tokens reaching the language model. At that point, a keyframe selector has already read its candidate frames, and a token pruner has already encoded the pixels it plans to discard. To compare these choices, we held the backbone and token budget fixed and asked how much visual evidence each pipeline delivered and how much work it took to deliver it.
 
 ## 2. Three Lessons
 
@@ -86,7 +48,7 @@ Formally, a VLM spends a token budget *B* on one configuration *(N, r)*: *N* fra
     <img src="images/blog/lohi/fig1b.png" alt="Resolution sensitivity" style="width: 100%; height: auto;">
     <img src="images/blog/lohi/fig1c.png" alt="The overlooked decode latency" style="width: 100%; height: auto;">
   </div>
-  <figcaption style="margin-top: 0.5rem; font-style: italic; color: #666;">Figure 1: Three practical lessons. (a) At matched token budgets, dense low-resolution sampling substantially outperforms the default baseline. (b) Resolution-sensitive tasks (OCR, Attribute Perception) drop under aggressive downscaling; Action Recognition and Temporal Reasoning remain robust. (c) Decode-then-select (D) latency scales with video length, while uniform fixed-budget sampling (U) stays almost constant.</figcaption>
+  <figcaption style="margin-top: 0.5rem; font-style: italic; color: #666;">Paper Figure 1. Three practical lessons. (a) At matched token budgets, dense low-resolution sampling substantially outperforms the default baseline. (b) Resolution-sensitive tasks (OCR, Attribute Perception) drop under aggressive downscaling; Action Recognition and Temporal Reasoning remain robust. (c) Bars show end-to-end latency. The dark red decode component grows from 8.5 to 53.3 seconds for dense 1-fps sampling (D) as the clips grow from 10 to 60 minutes. For 256 uniformly spaced timestamps (U), decode time grows from 4.7 to 7.2 seconds.</figcaption>
 </figure>
 
 ### Lesson 1: Dense, low-resolution sampling is the new recipe
@@ -99,48 +61,46 @@ We compare three allocations under the same ~5,760-token budget: (16, 1.0), (64,
 | 64F&#64;0.5 | 62.30 | 65.40 | 40.93 | 65.96 | 66.41 | 41.83 |
 | **256F&#64;0.25** | **64.44** | **69.36** | **43.71** | **67.04** | **71.29** | **44.80** |
 
-For Qwen3-VL-4B, (256, 0.25) improves over the default by **+6.66** on VideoMME, **+10.47** on MLVU and **+5.10** on LVBench. The gains are largest when the default recipe badly under-samples the timeline: 16 frames of a one-hour video is one frame every ~4 minutes!
+For Qwen3-VL-4B, (256, 0.25) improves over the default by **+6.66** on VideoMME, **+10.47** on MLVU and **+5.10** on LVBench. For intuition, a model that sees 16 evenly spaced frames from an hour-long video gets only one look about every four minutes. The gain varies across benchmarks, which also differ in their videos and questions.
 
 We call (256, 0.25) **Low-Res-Base**. Spoiler: it has no selection logic at all, and it already beats every keyframe-selection and token-pruning baseline on average (Section 4).
 
-> **In one sentence:** Under a strict token budget, coverage beats per-frame detail. Dense low-resolution sampling should be the new baseline for long-video VLMs.
+The average goes up. What happens to questions whose answer is printed in small type?
 
 ### Lesson 2: Resolution sensitivity is task-dependent
 
-But Low-Res-Base is not free. If you downscale a frame by 4× in each dimension, people, actions and scene layout are still perfectly recognizable — for you and for the VLM. Small text and fine attributes are not.
+In the road-sign demo, the large **EXIT 24** is still recognizable in the small frame. The smaller lettering that tells you how far it is to Atlanta becomes hard to read. A model can catch the right second of footage and still miss the answer. [Try the resolution slider.](https://sixundong.com/projects/lohi#l2)
 
-On VideoMME, going from *r* = 1.0 to *r* = 0.25 drops **Attribute Perception by 9.9** and **OCR by 10.1**, while Action Recognition and Temporal Reasoning barely move (Figure 1b).
-
-We take OCR and Attribute as the resolution-sensitive subset (**R**) and the rest as **¬R**. At the same budget, the winner flips:
+Holding the input at 16 frames and reducing both width and height to one quarter lowered OCR accuracy by **10.1 percentage points** and attribute perception by **9.9** on VideoMME (Figure 1b). At a matched token budget, the result depends on the question. For OCR and attributes, 64 higher-resolution frames scored **72.73%** versus **71.89%** for 256 small frames. On the remaining questions, the denser sequence won **61.76%** to **58.54%**.
 
 <figure style="text-align: center; margin: 2rem 0;">
   <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; max-width: 760px; margin: 0 auto;">
     <img src="images/blog/lohi/fig2b.png" alt="Frame-resolution allocation" style="width: 100%; height: auto;">
     <img src="images/blog/lohi/fig2a.png" alt="Frame density monotone gain" style="width: 100%; height: auto;">
   </div>
-  <figcaption style="margin-top: 0.5rem; font-style: italic; color: #666;">Figure 2: Left — under a matched budget, resolution-sensitive questions favor 64F&#64;0.5, everything else favors 256F&#64;0.25. Right — at fixed r = 0.25, accuracy rises monotonically with frame count from 16 to 256.</figcaption>
+  <figcaption style="margin-top: 0.5rem; font-style: italic; color: #666;">From paper Figure 2(a–b). Left — under a matched budget, resolution-sensitive questions favor 64F&#64;0.5, everything else favors 256F&#64;0.25. Right — at fixed r = 0.25, accuracy rises monotonically with frame count from 16 to 256.</figcaption>
 </figure>
 
-**So no single (N, r) pair can satisfy both subsets.** Any globally fixed allocation is suboptimal somewhere. This is exactly the gap a few high-resolution frames should fill.
-
-> **In one sentence:** Most questions want coverage, a few want detail — so give them both.
+That suggests reserving some pixels for the few frames that carry the fine detail. How much time would it take to find those frames in an hour of compressed video?
 
 ### Lesson 3: Front-end latency cannot be overlooked
 
-This is the lesson I personally find most underrated. A video file is **not a stack of pictures**.
+Ask a player for the picture at **P6** in the animation below. An **I-frame** carries the information needed to reconstruct a picture independently. A **P-frame** can reuse parts of previously reconstructed pictures, with motion and residual information describing how to update them. In this example each P-frame depends on the frame directly before it, and the decoder starts with an empty cache.
 
-Video codecs organize frames into **Groups of Pictures (GoPs)**:
+<figure style="text-align: center; margin: 2rem 0;">
+  <img src="images/blog/lohi/p-frame-seek.gif" width="960" height="508" alt="One frame requested, seven pictures reconstructed. The decoder starts at I0 and rebuilds P1 through P6 in order. Only P6 goes to the model." style="width:100%;max-width:960px;height:auto;">
+  <figcaption>The orange outline marks the requested frame. Follow the red car as the decoder works forward from I0. Only the last picture is returned to the model. <a href="https://sixundong.com/projects/lohi#l3">Choose a different frame in the interactive example.</a></figcaption>
+</figure>
 
-- An **I-frame** is a complete, self-contained image at the start of each GoP (often at a scene change or big motion);
-- A **P-frame** only stores *what changed* relative to the previous frame.
+P6 needs P5, which needs P4, and so on. By the time the model receives one frame, the decoder has reconstructed seven pictures. Real videos can use other reference patterns, and a warm cache can shorten a seek. The example shows why counting the pictures in a prompt misses work done on the way there.
 
-So to get one P-frame, the decoder must start from the I-frame and replay every frame in between. Roughly:
+For the simple group-of-pictures (GoP) model used in the paper, that cost is approximately:
 
 <p style="text-align:center;font-size:1.15em;"><em>T<sub>dec</sub> ≈ G · t<sub>I</sub> + (Σ<sub>k</sub> d<sub>k</sub>) · t<sub>P</sub></em></p>
 
 where *G* is the number of GoPs touched, *d<sub>k</sub>* is the in-GoP depth of each sampled frame, and *t<sub>I</sub>*, *t<sub>P</sub>* are the per-frame decode costs of I- and P-frames.
 
-Dense sampling (e.g., FPS = 1, which keyframe methods use to build their candidate pool) touches every GoP and grows linearly with duration. Uniform sampling of a fixed *N* caps both terms:
+We profiled two sampling policies with the CPU decoder. Taking one sample per second requests 3,600 timestamps over an hour. The uniform policy requests 256 over the same span. The decoder may reconstruct intervening pictures for either policy. The table reports seeks to groups of pictures (GoPs) and the pictures actually reconstructed. The final pair of rows averages over VideoMME clips of different lengths. [Decode-only profile, Figure 2(c).](https://arxiv.org/html/2610.04318v1#S3.F2)
 
 | Video length | Sampling | GoP seeks | Decoded frames | Decode latency |
 |---|---|---|---|---|
@@ -150,14 +110,10 @@ Dense sampling (e.g., FPS = 1, which keyframe methods use to build their candida
 | | Uniform | 256 | ~27K | 6.5 s |
 | 60 min | Dense | 3,600 | ~108K | **53.3 s** |
 | | Uniform | 256 | ~27K | **7.2 s** |
-| VideoMME | Dense | ~272 | ~24K | 14.6 s |
+| VideoMME average | Dense | ~272 | ~24K | 14.6 s |
 | | Uniform | ~136 | ~9K | 3.9 s |
 
-On a one-hour clip, the gap is **7.4×**, and the decoder runs for almost a minute while the GPU sits idle. This is precisely the cost paid by decode-then-select keyframe methods, and it is almost never reported.
-
-> **In one sentence:** Efficiency methods must bound the size of the decoded candidate pool, not just the number of tokens passed to the VLM.
-
----
+Those **53.3 s and 7.2 s measure decoding alone on hour-long clips**. The 3.9 s in the VideoMME row is also decode-only, averaged over that separate profiling run. Section 4.2 uses the CPU decode timings collected on the TTFT test node. Resizing pictures after they arrive saves vision-encoder work. To save decode time as well, we can request fewer timestamps and reuse the pictures we already have.
 
 ## 3. Method: LoHi
 
@@ -171,7 +127,7 @@ We split the single configuration *(N, r)* into two complementary streams that s
 
 - **Lo-V** (low-resolution video): *N* = 128 frames at *r<sub>ℓ</sub>* = 0.25 → temporal coverage (L1);
 - **Hi-I** (high-resolution images): *K* = 8 frames at *r<sub>h</sub>* = 1.0 → spatial detail (L2);
-- The *K* Hi-I indices are **a subset of the Lo-V grid**, so every frame is decoded **once** at native resolution and reused at both scales. Decode count depends only on *N*, not on video length (L3).
+- The *K* Hi-I indices are **a subset of the Lo-V grid**. Each of the *N* requested pictures arrives at native resolution and can be reused at both scales. The number of requested timestamps is fixed, while the actual number of reference pictures reconstructed depends on the codec and seek pattern.
 
 <figure style="text-align: center; margin: 2rem 0;">
   <img src="images/blog/lohi/framework.jpg" alt="LoHi Framework" style="width: 95%; max-width: 1000px; height: auto; display: block; margin: 0 auto;">
@@ -189,17 +145,17 @@ LoHi routes Lo-V through the video pathway and Hi-I through the image pathway, s
 
 > _[Video] The above low-resolution video provides temporal context. The following K high-resolution images show selected key frames: [img₁], …, [img_K]._
 
-That's it. No fine-tuning, no new modules, no architectural change.
+The model uses its existing inputs and keeps its original weights.
 
 ### Plug-and-play Hi-I selectors
 
 Which *K* frames get the high-resolution treatment? We provide three selectors with different cost–accuracy trade-offs:
 
 **✅ LoHi-Uniform**  
-Pick *K* frames at regular intervals on the Lo-V grid. Pure indexing, zero cost. Surprisingly, this alone already delivers most of the gain.
+Pick *K* frames at regular intervals on the Lo-V grid. This uses simple indexing. On VideoMME it raises accuracy from 64.44% for Low-Res-Base to 65.78% at the same token budget.
 
 **🎬 LoHi-Anchor (codec-guided)**  
-Remember the I-frames from Lesson 3? Encoders tend to place them at abrupt scene changes or strong motion, so they are a **free semantic signal**. For each uniform position, Anchor finds the nearest I-frame from pre-computed indices and selects the Lo-V grid frame closest to it. No extra pixel decoding, no CLIP, no question parsing.
+I-frame positions can coincide with scene changes. Anchor uses those positions as a low-cost cue for where a detailed view might be useful. For each uniform position, Anchor finds the nearest I-frame from pre-computed indices and selects the Lo-V grid frame closest to it. No extra pixel decoding, no CLIP, no question parsing.
 
 **🧩 LoHi-SemDiv (diversity-aware)**  
 Inspired by the subset-selection view in MMTok, but with a twist: temporal coverage is already supplied by Lo-V, so the *K* Hi-I slots should be (i) **query-relevant** and (ii) **mutually diverse**. A quality–similarity determinantal point process (DPP) unifies both. With CLIP frame embeddings *e<sub>j</sub>* and a sharpened query relevance *q<sub>j</sub>*:
@@ -210,17 +166,17 @@ Diagonals encode relevance, off-diagonals penalize near-duplicate frames. The ob
 
 ### Bonus: Adaptive LoHi
 
-Because the two streams are decoupled, LoHi can first answer from the cheap Lo-V base and trigger Hi-I only when the answer entropy is high. This nearly matches the full pipeline while invoking the high-resolution stream on only **one-third** of the queries.
+We also tested a two-pass option on VideoMME. The model first answers from Lo-V. If its answer distribution has high entropy, it gets a second pass with Hi-I. We tuned the threshold on a held-out 10% split. Table 18 reports **65.71%** accuracy with a second pass on **37%** of questions. The always-on comparator, LoHi-Uniform with eight detailed views for every question, scored **65.78%**.
 
 ---
 
 ## 4. Experimental Results
 
-**Setup.** VideoMME (w/o subtitles), MLVU and LVBench. Main backbone Qwen3-VL-4B; we also test Qwen3-VL-8B, Qwen3.5-4B, Qwen2.5-VL-7B, VideoChat3-4B and VideoLLaMA3-7B. All methods cap decoding at 256 frames per video and share the token budget of the default (16, 1.0) recipe (~5,760 tokens). Keyframe baselines decode 256 frames at *r* = 1.0 and keep 16; token-pruning baselines decode 256 at *r* = 1.0 and prune 93.75% of tokens. LoHi uses 128F&#64;0.25 + 8 Hi-I, i.e., **half the decoded frames**.
+**Setup.** VideoMME (w/o subtitles), MLVU and LVBench. Main backbone Qwen3-VL-4B; we also test Qwen3-VL-8B, Qwen3.5-4B, Qwen2.5-VL-7B, VideoChat3-4B and VideoLLaMA3-7B. In the main Qwen3-VL-4B comparison, each method requests at most 256 timestamps per video and shares the token budget of the default (16, 1.0) recipe (~5,760 tokens). Keyframe baselines request 256 candidate frames at *r* = 1.0 and keep 16; token-pruning baselines request 256 at *r* = 1.0 and prune 93.75% of tokens. LoHi uses 128F&#64;0.25 + 8 Hi-I, i.e., **half as many requested timestamps as the 256-frame baselines**.
 
 ### 4.1 Main Results
 
-| Method | Decoded | Setting | VideoMME | MLVU | LVBench | Avg. |
+| Method | Samples (pool → kept) | Setting | VideoMME | MLVU | LVBench | Avg. |
 |---|---|---|---|---|---|---|
 | Qwen3-VL-4B | 16 | 16F&#64;1.0 | 57.78 | 58.89 | 38.61 | 51.76 |
 | *Dense low-res* | | | | | | |
@@ -241,12 +197,12 @@ Because the two streams are decoupled, LoHi can first answer from the cheap Lo-V
 
 - **Low-Res-Base**, with zero selection logic, already outperforms every keyframe-selection and token-pruning baseline on average (59.17 vs. at most 57.13);
 - LoHi-SemDiv is the best on all three benchmarks: **+10.60** average over the vanilla recipe, **+5.23** over the strongest prior baseline (BOLT);
-- SemDiv > Anchor > Uniform on every benchmark, with the biggest diversity contribution on MLVU (**+6.76** over Uniform);
-- And LoHi decodes **only 128 frames**, half of everyone else.
+- SemDiv > Anchor > Uniform on every benchmark, with the largest selector gain on MLVU (**+6.76** over Uniform);
+- LoHi uses **128 requested timestamps**, compared with 256 for the keyframe, pruning and low-resolution baselines in this comparison.
 
 ### 4.2 End-to-End Efficiency
 
-Accuracy is only half the story. We profile time-to-first-token (TTFT) on VideoMME, including CPU decoding:
+For Table 5 we combined separately measured CPU decode time with profiled downstream stages on an H100 node to estimate time to first token (TTFT). The keyframe row uses the shared selection profile and reports BOLT’s accuracy. Appendix B.3 reports that machine load differed from the separate decode-only profile in Lesson 3. [Profiling protocol, Appendix B.3.](https://arxiv.org/html/2610.04318v1#A2.SS3)
 
 | Method | Decode (s) | Select (ms) | ViT (ms) | TTFT (ms) | TFLOPs | VideoMME |
 |---|---|---|---|---|---|---|
@@ -257,11 +213,11 @@ Accuracy is only half the story. We profile time-to-first-token (TTFT) on VideoM
 | LoHi-Uniform / Anchor | **3.3** | 51 | **195** | **3,836** | 84.6 | 65.78 / 65.89 |
 | LoHi-SemDiv | **3.3** | 120 | **195** | 3,906 | 85.8 | **66.81** |
 
-- Decoding 128 instead of 256 frames immediately cuts front-end latency from **5.4 s to 3.3 s**;
+- Reducing the requested timestamps from 256 to 128 cut measured CPU decode time from **5.4 s to 3.3 s**.
 - Token pruning hits a **vision-tower bottleneck** (464.3 TFLOPs, 2,486 ms of ViT) because it encodes native-resolution frames *before* pruning. LoHi cuts ViT latency by ~**12×**;
 - Versus the dense low-res baseline, LoHi-SemDiv goes from 64.44% to **66.81%** while TTFT drops from 5,963 to **3,906 ms** — better *and* faster.
 
-> **In one sentence:** Joint allocation improves accuracy and efficiency at the same time; you don't have to pick one.
+Uniform and Anchor were slightly faster than SemDiv (3.836 s versus 3.906 s). SemDiv gave the highest accuracy of the three.
 
 ### 4.3 Rethinking Token Pruning for Video VLMs
 
@@ -283,7 +239,7 @@ This one hurt a little, since I also work on token pruning (MMTok). We compared 
 
 Simple resizing matches or beats every dedicated pruning method, and it is far cheaper: resizing downsamples frames up front, while pruning pays for native-resolution encoding and then throws tokens away.
 
-**Why?** Pruning works great on static images, but in videos, discarding irregular patches across frames destroys **spatial continuity and temporal consistency**. For video, a complete lower-resolution global context matters more than fragmented high-resolution details.
+One possible explanation is that resizing preserves a regular image grid across time, while patch selection can break spatial and temporal continuity. The comparisons above measure the accuracy difference; they do not isolate its cause.
 
 ### 4.4 Ablations
 
@@ -337,33 +293,21 @@ LoHi transfers **without retuning any hyperparameter**:
 ## 5. Some Questions We Got
 
 **Q: "Coverage vs. detail" sounds intuitive. What is new?**  
-Fair point — it is how humans skim a long video. What's new is that existing efficient methods **don't act on it**: they all keep native resolution, none trades resolution for coverage, and none accounts for front-end decoding. Once you formalize the problem as joint allocation, Low-Res-Base falls out immediately, and it already beats the dedicated methods. The same view is what reveals LoHi's operating point: decode 128 of 256 frames, at about 65% of the dense baseline's TTFT, while scoring higher.
+For the representative keyframe and pruning baselines above, native-resolution pixels are encoded or selected before the LLM sees its budgeted tokens. Moving the resolution decision earlier introduces a simple control: spend fewer tokens per timestamp to cover more moments. LoHi then reuses a few of those moments at native resolution and tests the result at matched token cost with decoding included.
 
 **Q: What if the selector misses the key frame?**  
-Then the frame is still there — in the Lo-V stream, at low resolution. A miss is contained by design. Under total selector failure LoHi falls back to its Lo-V base (63.00% on VideoMME), and in practice all 12 selector × K configurations stay within 65.22–66.81%.
+If the event was sampled, its low-resolution view remains in Lo-V, though the model may still miss fine detail. If the event falls between two of the 128 timestamps, neither stream sees it. One open question is how to sample more densely around useful moments while accounting for the time spent locating them.
 
 **Q: Does it need training?**  
-No. It only uses the video and image pathways that unified VLMs already have, plus one sentence of text.
+LoHi uses the model’s existing video and image pathways. SemDiv scores candidates with a frozen CLIP encoder. Both models keep their original weights.
 
 ---
 
-## 6. Summary and Insights
+## What I would measure next time
 
-1) Long-video efficiency is not only about *which tokens to keep*. Treating frame count, per-frame resolution and front-end latency as **one allocation problem** exposes a very strong baseline (dense low-res) that the field has mostly skipped.
+I would run two controls before claiming that a long-video method is efficient. First, compare it with uniform sampling plus resize at a matched visual-token budget. Second, count the work starting from the compressed video: which timestamps were requested, which pixels reached the vision tower, and how long the user waited for the first token. A method can do well on one of those comparisons and poorly on the other.
 
-2) **Measure the front-end.** The token budget is what the VLM sees, but the video decoder is what the user waits for. On hour-long videos, decode-then-select pipelines spend tens of seconds before the model sees anything.
-
-3) For video, **global context beats fragmented detail**. Simple resizing outperforms token pruning at the same budget; LoHi then adds back the little detail that resizing loses.
-
-4) The decomposition is modular: richer selectors, adaptive K, and learned coverage-aware routing all fit into the same Lo-V + Hi-I template.
-
-## Final Thoughts
-
-Honestly, the most surprising part for me was Section 4.3. After working on token pruning in MMTok, it was a little humbling to see a plain resize beat every pruning method (including mine) on long videos. But I think this is the right lesson: for images, redundancy lives *inside* a frame; for long videos, the bigger redundancy is in *how we sample the timeline* — and the biggest hidden cost is the decoder that nobody profiles.
-
-This is also why we are building **[LongVideo-Eval](https://sixundong.com/projects/longvideo-eval)**: a system-aware, complete-cost evaluation harness for long-video intelligence. It compares long-video pipelines under fixed backbones, matched evidence budgets, and one shared cost ledger spanning video-side and model-side work, with decoding, ViT, prefill and everything else metered in one place. LoHi will be released there.
-
-Finally, thank you for reading! Welcome any questions, any discussions, and any criticism of this work!
+We made **LongVideo-Eval** so others can run those controls on the same backbone and videos. The released harness includes Low-Res-Base, the LoHi dual stream, and representative keyframe and token-pruning methods. Each question gets both a prediction and a cost record. If you are developing a selector, you can see which questions it answers better than resizing and how much time it saves or adds. [LongVideo-Eval project](https://sixundong.com/projects/longvideo-eval) · [code](https://github.com/LongVideo-Intelligence/LongVideo-Eval).
 
 ---
 
@@ -391,7 +335,3 @@ If you find this work useful, please consider citing:
   url       = {https://arxiv.org/abs/2610.04318}
 }
 ```
-
----
-
-**Finally, welcome any questions, any discussions, and any criticism of this work!** 🚀
