@@ -62,7 +62,7 @@
       "10 top-tier venues (CVPR, NeurIPS, ICLR, ECCV, COLM, IJCAI, AAAI, WACV, ICASSP, 3DV)",
       "1 CVPR Oral presentation"
     ],
-    "max_featured_publications": 13
+    "max_featured_publications": 12
   },
   "news": [
     {
@@ -564,7 +564,7 @@
         "venue": "arXiv'2506",
         "venue_type": "preprint",
         "image": "teaser/timesclip.jpg",
-        "featured": true,
+        "featured": false,
         "tldr": "Proposes TimesCLIP, innovatively aligning time series data with visual and textual multi-modal perspectives to effectively enhance both short-term and long-term forecasting performance.",
         "links": [
           {
