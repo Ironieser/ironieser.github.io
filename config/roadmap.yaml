@@ -145,6 +145,13 @@ nodes:
     tags: [efficient_ai]
     group: inference
     stages: [efficient_systems]
+  - id: motion_vlm
+    paper_url: https://openreview.net/forum?id=vPMVN8B8IB
+    short_label: Motion-VLM
+    tags: [video_multimodal]
+    group: capabilities
+    stages: [agentic_reasoning]
+    importance: 2
   - id: mllm_tool
     paper_url: https://arxiv.org/abs/2401.10727
     short_label: MLLM-Tool
