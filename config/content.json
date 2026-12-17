@@ -6,7 +6,7 @@
     "affiliation": "University of Central Florida, FL, USA",
     "email": "sixundong.ai@gmail.com",
     "profile_image": "images/logo.jpg",
-    "cv_link": "files/CV_DongSixun.pdf?v=2026-10-29",
+    "cv_link": "files/CV_DongSixun.pdf?v=2026-12-17",
     "bio": [
       "I am a Ph.D. student at the <a href=\"https://ai.ucf.edu/\" class=\"link\">Institute of Artificial Intelligence (IAI)</a>, University of Central Florida, advised by <a href=\"https://www.crcv.ucf.edu/chenchen/\" class=\"link\">Dr. Chen Chen</a>. I build <em class=\"research-keywords\">multimodal AI systems</em> that perceive, generate, and act. My research evolved from visual-temporal perception (CVPR Oral'22, CVPR'23) through generative and world modeling (3DV'24, NeurIPS'25) to my current focus on efficient multimodal and long-sequence inference and LLM-based agentic systems (ICLR'26, NeurIPS'26 ×2, ICASSP'26, ECCV'26), exploring system-algorithm co-design for agent harnesses: the inference, memory, and orchestration layer behind long-horizon multimodal agents. I completed my Master's at ShanghaiTech University under Professor <a href=\"https://scholar.google.com/citations?hl=zh-CN&user=fe-1v0MAAAAJ\" class=\"link\">Shenghua Gao</a>."
     ],
@@ -65,6 +65,13 @@
     "max_featured_publications": 12
   },
   "news": [
+    {
+      "date": "Dec 2026",
+      "icon": "🎉",
+      "link": "https://openreview.net/forum?id=vPMVN8B8IB",
+      "content": "Our paper on <strong>Motion-VLM</strong> {{link}} was accepted to [[ICLR 2027]]! We found that common captioning metrics can miss a simple mistake like confusing the left hand with the right. We built <strong>MotionJudge</strong> to check each detail and trained Motion-VLM to describe 3D human motion. Thanks to my mentors on the <strong>Motus AI team at Tencent IEG</strong> and to all my coauthors!",
+      "category": "papers"
+    },
     {
       "date": "Nov 2026",
       "icon": "📰",
